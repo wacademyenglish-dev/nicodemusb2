@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WOLFAITH Engine - The Midnight Meeting (B2 V2.0)</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700;900&family=Playfair+Display:ital,wght@0,400;0,600;0,800;1,400;1,600&family=Cinzel:wght@400;700;900&display=swap');
+        
+        body { font-family: 'Inter', sans-serif; background-color: #020305; color: #f4f4f5; overflow: hidden; margin: 0; height: 100vh; width: 100vw; -webkit-tap-highlight-color: transparent; }
+        .font-serif-classic { font-family: 'Playfair Display', serif; }
+        .font-sans-ui { font-family: 'Inter', sans-serif; }
+        .font-cinzel { font-family: 'Cinzel', serif; }
+
+        .night-bg { position: absolute; inset: 0; background-image: url("https://images.unsplash.com/photo-1505322022379-7c3353ee6291?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80"); background-size: cover; background-position: center; opacity: 0.15; mix-blend-mode: luminosity; pointer-events: none; z-index: 0; }
+        .leather-overlay { position: absolute; inset: 0; background-image: url("https://www.transparenttextures.com/patterns/dark-leather.png"); opacity: 0.4; mix-blend-mode: color-dodge; pointer-events: none; z-index: 0; }
+        .divine-glow { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 120vw; height: 120vw; border-radius: 50%; background: radial-gradient(circle, rgba(212, 175, 55, 0.05) 0%, transparent 50%); pointer-events: none; z-index: 0; animation: pulseGlow 8s infinite alternate ease-in-out; }
+        @keyframes pulseGlow { 0% { opacity: 0.6; transform: translate(-50%, -50%) scale(0.95); } 100% { opacity: 1.2; transform: translate(-50%, -50%) scale(1.05); } }
+        .cross-watermark { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 90vh; color: #D4AF37; opacity: 0.015; pointer-events: none; z-index: 0; filter: drop-shadow(0 0 50px rgba(212,175,55,0.5)); }
+        
+        .gilded-edges { position: fixed; top: 0; bottom: 0; width: 12px; pointer-events: none; z-index: 10; background: repeating-linear-gradient(to bottom, #8B6508 0px, #D4AF37 2px, #B8860B 4px, #FFD700 5px); box-shadow: inset 0 0 10px rgba(0,0,0,0.8); }
+        .gilded-edge-left { left: 0; border-right: 2px solid rgba(0,0,0,0.9); }
+        .gilded-edge-right { right: 0; border-left: 2px solid rgba(0,0,0,0.9); }
+        
+        .bookmark-ribbon { position: fixed; top: -10px; right: 12%; width: 45px; height: 160px; z-index: 60; background: linear-gradient(to right, #0a1128, #1c325b, #0a1128); box-shadow: -5px 10px 20px rgba(0,0,0,0.8), inset 0 -10px 20px rgba(0,0,0,0.5); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 85%, 0 100%); pointer-events: none; transform: rotate(3deg); border-bottom: 2px solid rgba(212,175,55,0.5); }
+        
+        /* Layout Physics */
+        .safe-scroll-container { display: flex; flex-direction: column; height: 100%; overflow-y: auto; overflow-x: hidden; padding: 0 30px; }
+        .safe-scroll-container::-webkit-scrollbar { width: 5px; }
+        .safe-scroll-container::-webkit-scrollbar-thumb { background: rgba(212,175,55,0.4); border-radius: 5px; }
+        .safe-scroll-content { margin: auto; width: 100%; padding: 4rem 1rem 8rem 1rem; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+        .bible-card { background: linear-gradient(180deg, rgba(10, 16, 26, 0.95) 0%, rgba(5, 8, 15, 0.98) 100%); backdrop-filter: blur(20px); border: 2px solid #1a2333; box-shadow: 0 0 0 1px rgba(212,175,55,0.1), 0 0 0 4px rgba(10,10,10,0.8), 0 0 0 5px rgba(212,175,55,0.3), 0 30px 60px rgba(0,0,0,0.9); border-radius: 6px; position: relative; width: 100%; max-width: 1000px; padding: 3rem; }
+        .bible-card::before { content: ''; position: absolute; inset: 8px; border: 1px dashed rgba(212,175,55,0.2); pointer-events: none; }
+        
+        .btn-gold { background: linear-gradient(135deg, #FFDF73 0%, #D4AF37 40%, #996515 80%, #5c3c08 100%); color: #050505; font-weight: 900; text-transform: uppercase; letter-spacing: 0.2em; border: 1px solid #FFED99; box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3), inset 0 2px 5px rgba(255,255,255,0.5); transition: all 0.3s ease; border-radius: 3px; padding: 16px 36px; cursor: pointer; text-shadow: 0 1px 1px rgba(255,255,255,0.3); }
+        .btn-gold:hover:not(:disabled) { filter: brightness(1.15); transform: translateY(-3px); box-shadow: 0 10px 30px rgba(212, 175, 55, 0.6); }
+
+        .night-screen { position: absolute; inset: 0; background: #02040a; z-index: 999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 2s ease-out; }
+        .night-screen.revealed { opacity: 0; pointer-events: none; }
+        .night-text { color: #D4AF37; font-family: 'Playfair Display', serif; font-size: 2.5rem; font-style: italic; transition: color 1s, text-shadow 1s; cursor: pointer; position: relative; z-index: 10; padding: 20px; text-align: center; opacity: 0.6;}
+        .night-text:hover { opacity: 1; text-shadow: 0 0 30px #D4AF37; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fadeIn { animation: fadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        
+        /* Teacher Tools Fix */
+        .side-panel { position: fixed; right: -400px; top: 0; bottom: 0; width: 400px; background: rgba(5,8,6,0.98); backdrop-filter: blur(20px); border-left: 1px solid rgba(212,175,55,0.2); transition: right 0.4s cubic-bezier(0.16, 1, 0.3, 1); z-index: 100; display: flex; flex-direction: column; box-shadow: -20px 0 50px rgba(0,0,0,0.8); }
+        .side-panel.open { right: 0; }
+        .praise-overlay { position: fixed; inset: 0; pointer-events: none; z-index: 999; display: flex; align-items: center; justify-content: center; }
+        .praise-text { color: #fff; font-family: 'Cinzel', serif; font-size: 8vw; font-weight: 700; text-shadow: 0 0 40px #D4AF37, 0 0 80px rgba(212,175,55,0.5); animation: praiseAnim 3s ease-out forwards; opacity: 0; }
+        @keyframes praiseAnim { 0% { transform: scale(0.5); opacity: 0; } 10% { transform: scale(1.1); opacity: 1; } 20% { transform: scale(1); opacity: 1; } 80% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.2); opacity: 0; } }
+
+        /* Specific Modules */
+        .roulette-wheel { border-radius: 50%; box-shadow: 0 0 50px rgba(212,175,55,0.3), inset 0 0 30px rgba(0,0,0,0.8); position: relative; overflow: hidden; transition: transform 4s cubic-bezier(0.2, 1, 0.1, 1); border: 2px solid #D4AF37; }
+        
+        .books-container { display: flex; gap: 2rem; justify-content: center; margin-bottom: 3rem; align-items: flex-end; }
+        .tome { border-radius: 4px 12px 12px 4px; box-shadow: 15px 15px 25px rgba(0,0,0,0.8), inset -3px 0 10px rgba(255,255,255,0.1); cursor: pointer; transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+        .tome:hover { transform: translateY(-20px) scale(1.05); filter: drop-shadow(0 0 20px rgba(212,175,55,0.5)); }
+        .tome-spine-deco { position: absolute; top: 0; bottom: 0; left: 15px; width: 2px; background: rgba(0,0,0,0.3); border-right: 1px solid rgba(255,255,255,0.2); }
+        .opened { transform: translateY(-20px) scale(1.1) !important; filter: drop-shadow(0 0 30px rgba(212, 175, 55, 0.6)); z-index: 50; border: 1px solid #D4AF37; }
+
+        .vocab-trigger { color: #D4AF37; border-bottom: 2px dashed rgba(212,175,55,0.4); cursor: pointer; transition: all 0.3s; position: relative; font-weight: bold; }
+        .vocab-trigger:hover { color: #fff; border-bottom-style: solid; text-shadow: 0 0 15px rgba(212,175,55,0.9); }
+        
+        .scale-zone { min-height: 150px; border: 2px dashed rgba(212, 175, 55, 0.3); padding: 1rem; transition: all 0.3s; border-radius: 8px; background: rgba(0,0,0,0.5); }
+        .truth-item { background: rgba(20,20,20,0.8); border: 1px solid rgba(212,175,55,0.3); padding: 12px 20px; margin-bottom: 10px; cursor: pointer; transition: all 0.3s; font-family: 'Playfair Display', serif; font-style: italic; font-size: 1.2rem; border-radius: 4px; }
+        .truth-item:hover { border-color: #D4AF37; background: rgba(212, 175, 55, 0.1); transform: translateX(5px); }
+        
+        /* Time Weaver B2 */
+        .timeline-node { width: 30px; height: 30px; border-radius: 50%; border: 3px solid #D4AF37; background: #000; box-shadow: 0 0 15px rgba(212,175,55,0.5); z-index: 10; position: relative; }
+        .timeline-line { position: absolute; top: 15px; left: 15px; right: -50px; height: 3px; background: linear-gradient(90deg, #D4AF37, transparent); z-index: 0; }
+        .time-weaver-bg { background: radial-gradient(circle at center, rgba(30,40,60,0.8) 0%, rgba(5,8,15,0.95) 100%); }
+    </style>
+</head>
+<body class="selection:bg-[#D4AF37]/30 selection:text-white">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        const YOUTUBE_ID = "_p2XIUK9VgA"; 
+
+        const Icon = ({ name, size = 24, className = "" }) => <i className={`fa-solid fa-${name} ${className}`} style={{ fontSize: size }}></i>;
+        const t = (obj, lang) => obj?.[lang] || obj?.en || "";
+
+        const TeacherTools = ({ lang, toggleLang }) => {
+            const [open, setOpen] = useState(false);
+            const [praise, setPraise] = useState(false);
+            const triggerPraise = () => { setPraise(true); setTimeout(() => setPraise(false), 3000); };
+            const toggleFS = () => { if (!document.fullscreenElement) { document.documentElement.requestFullscreen().catch(()=>{}); } else { document.exitFullscreen(); } };
+            return (
+                <React.Fragment>
+                    <div className="fixed top-6 right-6 z-[100] flex gap-3">
+                        <button onClick={toggleFS} className="bg-black/80 border border-[#D4AF37]/50 text-[#D4AF37] w-12 h-12 rounded hover:bg-[#D4AF37]/20 transition-all flex items-center justify-center backdrop-blur-md" title="Fullscreen"><Icon name="expand" size={18}/></button>
+                        <button onClick={toggleLang} className="bg-black/80 border border-[#D4AF37]/50 text-[#D4AF37] px-4 h-12 rounded hover:bg-[#D4AF37]/20 transition-all font-bold text-xs uppercase tracking-widest backdrop-blur-md"><Icon name="globe" size={14} className="mr-2"/> {lang === 'en' ? 'PT' : 'EN'}</button>
+                        <button onClick={() => setOpen(!open)} className="bg-black/80 border border-[#D4AF37]/50 text-[#D4AF37] w-12 h-12 rounded hover:bg-[#D4AF37]/20 transition-all flex items-center justify-center backdrop-blur-md"><Icon name="feather" size={18}/></button>
+                        <button onClick={triggerPraise} className="bg-black/80 border border-emerald-500/50 text-emerald-400 w-12 h-12 rounded hover:bg-emerald-500/20 transition-all flex items-center justify-center backdrop-blur-md"><Icon name="star" size={18}/></button>
+                    </div>
+                    <div className={`side-panel p-8 ${open ? 'open' : ''}`}>
+                        <div className="flex justify-between items-center mb-8 border-b border-zinc-800 pb-4">
+                            <h2 className="text-[#D4AF37] font-serif-classic text-2xl italic flex items-center gap-3"><Icon name="feather" size={20}/> Theological Notes</h2>
+                            <button onClick={() => setOpen(false)} className="text-zinc-500 hover:text-white"><Icon name="xmark" size={28}/></button>
+                        </div>
+                        <textarea className="flex-1 w-full bg-black/50 border border-zinc-800 rounded p-6 text-zinc-300 font-sans-ui text-lg leading-relaxed resize-none outline-none focus:border-[#D4AF37]" placeholder={lang === 'en' ? "Write notes..." : "Escreva as notas da aula..."}></textarea>
+                    </div>
+                    {praise && (<div className="praise-overlay"><div className="praise-text flex flex-col items-center"><Icon name="crown" size={100} className="mb-6 text-[#D4AF37]"/><span>{lang === 'en' ? "EXCELLENT!" : "EXCELENTE!"}</span></div></div>)}
+                </React.Fragment>
+            );
+        };
+
+        const MidnightIntroSlide = ({ onComplete, lang }) => {
+            const [revealed, setRevealed] = useState(false);
+            const handleReveal = () => { setRevealed(true); setTimeout(onComplete, 2000); };
+            return (
+                <div className={`night-screen ${revealed ? 'revealed' : ''}`}>
+                    {!revealed ? (
+                        <p onClick={handleReveal} className="night-text flex flex-col items-center">
+                            <Icon name="moon" size={30} className="mb-6 opacity-50" />
+                            {lang === 'en' ? "Rabbi... we know you are a teacher come from God." : "Rabi... nós sabemos que és um mestre vindo de Deus."}
+                            <span className="text-sm font-sans-ui text-zinc-600 not-italic uppercase tracking-widest mt-8">
+                                {lang === 'en' ? "(Tap to step into the night)" : "(Clique para entrar na noite)"}
+                            </span>
+                        </p>
+                    ) : (
+                        <div className="animate-fadeIn"><Icon name="lantern" size={60} className="text-[#D4AF37] drop-shadow-[0_0_30px_#D4AF37] animate-pulse" /></div>
+                    )}
+                </div>
+            );
+        };
+
+        const CoverSlide = ({ s, lang, next }) => (
+            <div className="flex flex-col items-center justify-center h-full w-full max-w-4xl mx-auto p-6 animate-fadeIn z-10 text-center pb-24">
+                <Icon name="moon" size={60} className="text-[#D4AF37] mb-8 drop-shadow-[0_0_40px_rgba(212,175,55,0.9)]" />
+                <h1 className="text-5xl md:text-8xl font-serif-classic text-white mb-6 italic tracking-tight drop-shadow-[0_0_30px_rgba(0,0,0,1)]">{t(s.title, lang)}</h1>
+                <h2 className="text-xl md:text-2xl text-[#D4AF37] font-sans-ui font-black mb-8 tracking-[0.3em] uppercase drop-shadow-md">{t(s.subtitle, lang)}</h2>
+                <div className="w-1/2 h-[1px] bg-gradient-to-r from-transparent via-[#D4AF37] to-transparent my-6 opacity-60"></div>
+                <div className="flex gap-4 text-xs font-bold text-zinc-300 uppercase tracking-widest mb-12 bg-black/40 px-6 py-3 border border-[#D4AF37]/20 rounded backdrop-blur-md">
+                    <span>B2</span> <span className="text-[#D4AF37]">|</span> <span>{t(s.grammar, lang)}</span>
+                </div>
+                <button onClick={next} className="btn-gold text-lg px-12 py-4"><Icon name="play" className="mr-3" /> {lang === 'en' ? "Begin Mastery" : "Iniciar Domínio"}</button>
+            </div>
+        );
+
+        const GuideSlide = ({ s, lang }) => (
+            <div className="flex flex-col items-center justify-center h-full w-full max-w-4xl mx-auto p-6 animate-fadeIn z-10 text-center pb-24">
+                <div className="bible-card text-left border-t-4 border-t-[#D4AF37]">
+                    <div className="flex items-center gap-4 mb-8 border-b border-zinc-800 pb-4">
+                        <Icon name="scroll" size={40} className="text-[#D4AF37]"/>
+                        <h2 className="text-3xl font-serif-classic text-white">{t(s.title, lang)}</h2>
+                    </div>
+                    <p className="text-zinc-300 font-sans-ui text-xl leading-relaxed font-light">{t(s.content, lang)}</p>
+                </div>
+            </div>
+        );
+
+        const DivineRoulette = ({ s, lang }) => {
+            const [spinDeg, setSpinDeg] = useState(0);
+            const [isSpinning, setIsSpinning] = useState(false);
+            const [selectedQ, setSelectedQ] = useState(null);
+            const [qList, setQList] = useState(s.questions);
+            
+            const spin = () => {
+                if(qList.length === 0 || isSpinning) return;
+                setIsSpinning(true); setSelectedQ(null);
+                const extraSpins = 360 * 5; const randomDeg = Math.floor(Math.random() * 360);
+                const totalDeg = spinDeg + extraSpins + randomDeg;
+                setSpinDeg(totalDeg);
+                setTimeout(() => {
+                    const normalized = totalDeg % 360;
+                    const slice = 360 / qList.length;
+                    let idx = Math.floor((360 - normalized + (slice/2)) / slice) % qList.length;
+                    setSelectedQ(qList[idx]);
+                    setQList(qList.filter((_, i) => i !== idx));
+                    setIsSpinning(false);
+                }, 4000);
+            };
+
+            const colors = ['#0a1128', '#1c325b', '#0a1128', '#1a2333'];
+            const sliceDeg = qList.length > 0 ? 360 / qList.length : 360;
+            const bgStr = qList.length > 0 ? qList.map((_, i) => `${colors[i % colors.length]} ${i * sliceDeg}deg ${(i + 1) * sliceDeg}deg`).join(', ') : '#0a1128';
+
+            return (
+                <div className="flex flex-col items-center justify-center h-full w-full max-w-4xl mx-auto p-6 animate-fadeIn z-10 text-center pb-24">
+                    <Icon name="crosshairs" size={40} className="text-[#D4AF37] mb-6"/>
+                    <h2 className="text-2xl font-sans-ui font-black text-[#D4AF37] uppercase tracking-[0.3em] mb-12">{t(s.title, lang)}</h2>
+                    <div className="relative w-80 h-80 mb-12">
+                        <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-4 z-20 text-[#D4AF37] drop-shadow-[0_2px_5px_rgba(0,0,0,0.8)]"><Icon name="caret-down" size={40}/></div>
+                        <div className="roulette-wheel w-full h-full" style={{ transform: `rotate(${spinDeg}deg)`, background: `conic-gradient(${bgStr})` }}>
+                            {qList.map((q, i) => {
+                                const rot = (i * sliceDeg) + (sliceDeg / 2);
+                                return (
+                                    <div key={i} className="absolute inset-0 flex items-start justify-center pt-8 text-white font-cinzel font-bold text-lg" style={{ transform: `rotate(${rot}deg)` }}>
+                                        {i + 1}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                        <div className="absolute inset-0 m-auto w-16 h-16 bg-black rounded-full border-4 border-[#D4AF37] z-10 flex items-center justify-center shadow-[0_0_20px_rgba(0,0,0,0.9)]">
+                            <Icon name="moon" className="text-[#D4AF37]" size={20}/>
+                        </div>
+                    </div>
+                    <button onClick={spin} disabled={isSpinning || qList.length === 0} className="btn-gold mb-8 disabled:opacity-50 disabled:cursor-not-allowed w-48">
+                        {isSpinning ? (lang === 'en' ? "SPINNING..." : "GIRANDO...") : qList.length > 0 ? (lang === 'en' ? "SPIN" : "GIRAR") : (lang === 'en' ? "EMPTY" : "VAZIO")}
+                    </button>
+                    {selectedQ && (
+                        <div className="animate-fadeIn bible-card !p-8 text-center max-w-2xl border-emerald-900/50">
+                            <p className="text-emerald-500 font-bold uppercase tracking-widest text-xs mb-4">Icebreaker (B2)</p>
+                            <p className="text-2xl font-serif-classic italic text-white leading-relaxed">"{t(selectedQ, lang)}"</p>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const ScholarsDesk = ({ s, lang }) => {
+            const [activeB, setActiveB] = useState(null);
+            const [showFollowUp, setShowFollowUp] = useState(false);
+            
+            const handleBook = (id) => { if(activeB !== id) { setActiveB(id); setShowFollowUp(false); } };
+            const bData = s.books.find(b => b.id === activeB);
+
+            return (
+                <div className="flex flex-col items-center justify-center h-full w-full max-w-5xl mx-auto p-6 animate-fadeIn z-10 text-center pb-24">
+                    <Icon name="feather" size={40} className="text-[#D4AF37] mb-4"/>
+                    <h2 className="text-2xl font-sans-ui font-black text-[#D4AF37] uppercase tracking-[0.3em] mb-2">{t(s.title, lang)}</h2>
+                    <p className="text-zinc-400 font-serif-classic italic mb-12">{t(s.subtitle, lang)}</p>
+                    
+                    <div className="books-container w-full h-48">
+                        {s.books.map((b, i) => (
+                            <div key={b.id} onClick={() => handleBook(b.id)} className={`tome ${activeB === b.id ? 'opened' : ''}`}
+                                 style={{ width: b.width || '70px', height: b.height || '180px', background: b.bg }}>
+                                <div className="tome-spine-deco"></div>
+                                <div className="text-[#D4AF37] font-cinzel font-bold tracking-widest opacity-90 drop-shadow-md text-xl" style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>
+                                    {t(b.title, lang)}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {bData && (
+                        <div className="bg-[#e8dcc4] bg-[url('https://www.transparenttextures.com/patterns/old-wall.png')] text-[#3e2723] rounded p-8 max-w-4xl w-full text-left shadow-[0_30px_60px_rgba(0,0,0,0.9)] border border-[#c8b99c] animate-fadeIn flex flex-col md:flex-row gap-8">
+                            <div className="flex-1">
+                                <p className="font-sans-ui font-black text-xs uppercase tracking-widest text-[#8B6508] mb-2">{lang === 'en' ? "Advanced Theology" : "Teologia Avançada"}</p>
+                                <h3 className="font-serif-classic text-4xl font-bold mb-4">{t(bData.title, lang)}</h3>
+                                <p className="font-sans-ui text-xl font-bold text-[#5c3c08] mb-6 border-b border-[#c8b99c] pb-4">"{t(bData.meaning, lang)}"</p>
+                                <div className="bg-[#fff8e7] p-5 rounded border border-[#d8cbb0] shadow-inner">
+                                    <p className="font-sans-ui font-black text-[10px] uppercase tracking-widest text-zinc-500 mb-2"><Icon name="eye"/> {lang === 'en' ? "Deep Context" : "Contexto Profundo"}</p>
+                                    <p className="font-serif-classic italic text-[#4a3622]">{t(bData.secret, lang)}</p>
+                                </div>
+                            </div>
+                            {bData.followUpQ && (
+                                <div className="flex-1 bg-[#2a1b14] p-6 rounded border border-[#5c3c08] text-white flex flex-col justify-center">
+                                    {!showFollowUp ? (
+                                        <button onClick={() => setShowFollowUp(true)} className="text-[#D4AF37] font-bold text-sm uppercase tracking-widest hover:text-white transition-colors"><Icon name="comments" className="mr-2"/> {lang === 'en' ? "Discuss Concept" : "Discutir Conceito"}</button>
+                                    ) : (
+                                        <div className="animate-fadeIn">
+                                            <p className="text-[#D4AF37] font-bold uppercase tracking-widest text-[10px] mb-3">B2 Reflection</p>
+                                            <p className="text-lg font-serif-classic italic mb-4">"{t(bData.followUpQ, lang)}"</p>
+                                            <p className="text-sm text-zinc-400 font-sans-ui border-l-2 border-[#D4AF37] pl-3">"{t(bData.followUpHint, lang)}"</p>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const VideoSlide = ({ s, lang }) => {
+            const src = `https://www.youtube.com/embed/${s.videoId}?start=${s.start}&end=${s.end}&rel=0&modestbranding=1&showinfo=0`;
+            return (
+                <div className="flex flex-col items-center justify-center h-full w-full max-w-5xl mx-auto p-6 animate-fadeIn z-10 text-center pb-24">
+                    <h2 className="text-3xl font-serif-classic italic text-[#D4AF37] mb-2">{t(s.title, lang)}</h2>
+                    <p className="text-sm text-zinc-400 font-sans-ui font-bold tracking-widest uppercase mb-8">{t(s.mission, lang)}</p>
+                    <div className="w-full aspect-video bg-black border border-[#D4AF37]/30 shadow-[0_0_50px_rgba(212,175,55,0.1)] p-2 rounded relative">
+                        <iframe className="w-full h-full" src={src} frameBorder="0" allow="autoplay; encrypted-media" allowFullScreen></iframe>
+                    </div>
+                </div>
+            );
+        };
+
+        const GrammarSlide = ({ s, lang }) => (
+            <div className="flex flex-col items-center justify-center h-full w-full max-w-4xl mx-auto p-6 animate-fadeIn z-10 text-center pb-24">
+                <Icon name={s.icon || "scale-balanced"} size={50} className="text-[#D4AF37] mb-6 opacity-80"/>
+                <h2 className="text-3xl font-sans-ui font-black text-[#D4AF37] uppercase tracking-[0.2em] mb-3">{t(s.title, lang)}</h2>
+                <p className="text-zinc-400 font-serif-classic italic text-xl mb-10">{t(s.subtitle, lang)}</p>
+                <div className="w-full flex flex-col gap-4">
+                    {s.examples.map((ex, i) => (
+                        <div key={i} className="bible-card !p-6 text-left border-l-4 border-l-[#D4AF37]">
+                            <p className="text-xl font-serif-classic italic text-white" dangerouslySetInnerHTML={{ __html: t(ex, lang) }}></p>
+                        </div>
+                    ))}
+                </div>
+                {s.note && (
+                    <div className="mt-8 bg-zinc-900/80 border border-blue-900/50 p-4 rounded text-left max-w-2xl w-full mx-auto">
+                        <p className="text-blue-400 font-bold uppercase tracking-widest text-[10px] mb-2">B2 Grammar Note</p>
+                        <p className="text-sm text-zinc-300 font-sans-ui italic">{t(s.note, lang)}</p>
+                    </div>
+                )}
+            </div>
+        );
+
+        const DiscussionSlide = ({ s, lang }) => {
+            const questions = Array.isArray(s.questions) ? s.questions : [{ question: s.question, hint: s.hint }];
+            const mainQ = questions[0];
+            const followUps = questions.slice(1);
+            const [openId, setOpenId] = useState(null);
+            return (
+                <div className="flex flex-col items-center justify-center h-full w-full max-w-4xl mx-auto p-6 animate-fadeIn z-10 text-center pb-24">
+                    <Icon name={s.icon || "comments"} size={50} className="text-[#D4AF37] mb-8 opacity-80" />
+                    <h2 className="text-2xl font-sans-ui font-black mb-6 text-[#D4AF37] uppercase tracking-[0.2em]">{t(s.title, lang)}</h2>
+                    <p className="text-3xl md:text-5xl text-white font-serif-classic italic leading-relaxed mb-12">"{t(mainQ.question, lang)}"</p>
+                    <div className="bg-black/60 border border-[#1a2333]/50 p-8 w-full max-w-2xl text-left backdrop-blur-md rounded shadow-inner mb-8">
+                        <p className="text-[#D4AF37] font-bold uppercase tracking-widest text-[10px] mb-4 flex items-center gap-2"><Icon name="lightbulb" size={14}/> {lang === 'en' ? "Advanced Speaking (B2)" : "Fala Avançada (B2)"}</p>
+                        <div className="space-y-3">
+                            {t(mainQ.hint, lang).split('/').map((h, i) => (
+                                <p key={i} className="text-lg text-zinc-300 font-sans-ui font-light border-l-2 border-[#D4AF37]/50 pl-4 py-1 hover:border-[#D4AF37] transition-colors cursor-default">"{h.trim()}"</p>
+                            ))}
+                        </div>
+                    </div>
+                    {followUps.length > 0 && (
+                        <div className="w-full max-w-2xl space-y-4">
+                            {followUps.map((fq, i) => (
+                                <div key={i} className="bg-zinc-900/50 border border-zinc-800 rounded p-4 text-left cursor-pointer transition-colors hover:border-[#D4AF37]/40" onClick={() => setOpenId(openId === i ? null : i)}>
+                                    <div className="flex justify-between items-center text-zinc-300 font-serif-classic text-lg">
+                                        <span>"{t(fq.question, lang)}"</span> <Icon name={openId === i ? "chevron-up" : "chevron-down"} size={14} className="text-[#D4AF37]"/>
+                                    </div>
+                                    {openId === i && (
+                                        <div className="mt-4 pt-4 border-t border-zinc-800 animate-fadeIn text-sm text-zinc-500 font-sans-ui italic space-y-2">
+                                            {t(fq.hint, lang).split('/').map((h, j) => <p key={j} className="pl-3 border-l border-zinc-700">"{h.trim()}"</p>)}
+                                        </div>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const SyntaxSlide = ({ s, lang }) => {
+            const [built, setBuilt] = useState([]);
+            const [available, setAvailable] = useState([]);
+            const [msg, setMsg] = useState("");
+            useEffect(() => { setAvailable([...s.words].sort(() => Math.random() - 0.5)); setBuilt([]); setMsg(""); }, [s.words]);
+            const handleWord = (w) => { setBuilt([...built, w]); setAvailable(available.filter(av => av !== w)); };
+            const check = () => {
+                if(built.join(" ") === s.correctPhrase) { setMsg(lang === 'en' ? "Truth restored." : "Verdade restaurada."); }
+                else { setMsg(lang === 'en' ? "Incorrect syntax. Try again." : "Sintaxe incorreta. Tente novamente."); setAvailable([...s.words].sort(() => Math.random() - 0.5)); setBuilt([]); }
+            };
+            return (
+                <div className="flex flex-col items-center justify-center h-full w-full max-w-4xl mx-auto p-6 animate-fadeIn z-10 text-center pb-24">
+                    <div className="bible-card w-full text-center">
+                        <h2 className="font-sans-ui font-black text-2xl text-[#D4AF37] uppercase tracking-[0.2em] mb-4">Syntax Builder (B2)</h2>
+                        <p className="text-xl text-zinc-300 mb-8 font-serif-classic italic">{t(s.instruction, lang)}</p>
+                        <div className="min-h-[100px] border-2 border-dashed border-[#D4AF37]/40 p-6 flex flex-wrap gap-4 mb-8 bg-black/40 items-center justify-center rounded">
+                            {built.map((w, i) => <div key={i} className="bg-white text-black px-6 py-3 font-bold font-serif-classic rounded shadow-md">{w}</div>)}
+                        </div>
+                        <div className="flex flex-wrap justify-center gap-4 mb-8">
+                            {available.map((w, i) => <div key={i} onClick={() => handleWord(w)} className="bg-zinc-800 text-white px-6 py-3 font-bold font-serif-classic rounded opacity-70 hover:opacity-100 cursor-pointer border border-zinc-600">{w}</div>)}
+                        </div>
+                        <button onClick={check} className="btn-gold w-full">{lang === 'en' ? 'Verify Syntax' : 'Verificar Sintaxe'}</button>
+                        <p className="text-center mt-6 text-xl font-bold h-8 text-[#D4AF37] uppercase tracking-widest">{msg}</p>
+                    </div>
+                </div>
+            );
+        };
+
+        const QuizSlide = ({ s, lang }) => {
+            const [selected, setSelected] = useState(null);
+            const correct = selected === s.answerIndex;
+            return (
+                <div className="flex flex-col items-center justify-center h-full w-full max-w-3xl mx-auto p-6 animate-fadeIn z-10 text-center pb-24">
+                    {correct && <Confetti/>}
+                    <p className="text-[#D4AF37] font-sans-ui font-bold tracking-[0.3em] text-[10px] uppercase mb-8">Advanced Knowledge Check</p>
+                    <h2 className="text-3xl md:text-4xl font-serif-classic italic text-white mb-10 leading-relaxed">{t(s.question, lang)}</h2>
+                    <div className="w-full flex flex-col gap-4">
+                        {s.options.map((opt, i) => {
+                            const isSel = selected === i;
+                            const isCorr = i === s.answerIndex;
+                            let style = "bg-black/60 border-zinc-800 text-zinc-300 hover:border-[#D4AF37]/50";
+                            if (selected !== null) {
+                                if (isCorr) style = "bg-emerald-900/30 border-emerald-500 text-emerald-400";
+                                else if (isSel) style = "bg-red-900/30 border-red-500 text-red-400 opacity-50";
+                                else style = "bg-black/60 border-zinc-800 text-zinc-500 opacity-50";
+                            }
+                            return (
+                                <button key={i} onClick={() => { if(selected === null) setSelected(i); }} disabled={selected !== null} className={`p-5 rounded border transition-all text-left font-sans-ui text-lg ${style}`}>
+                                    {t(opt, lang)}
+                                </button>
+                            );
+                        })}
+                    </div>
+                    {selected !== null && (
+                        <div className="mt-8 animate-fadeIn bible-card !p-6 border-l-4 border-l-[#D4AF37] text-left">
+                            <p className="text-[#D4AF37] font-bold uppercase tracking-widest text-xs mb-2">Grammar Analysis</p>
+                            <p className="text-zinc-200 font-serif-classic italic text-lg">{t(s.explanation, lang)}</p>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const IlluminatedScripture = ({ s, lang }) => {
+            const [openKey, setOpenKey] = useState(null);
+            const [discovered, setDiscovered] = useState([]);
+            
+            const verse = t(s.verse, lang);
+            const words = t(s.words, lang);
+            const renderVerse = () => {
+                let res = verse;
+                Object.keys(words).forEach(key => {
+                    const isFound = discovered.includes(key);
+                    res = res.replace(`{${key}}`, `<span class="vocab-trigger ${isFound ? 'text-[#D4AF37] border-b-solid' : ''}" data-key="${key}">${words[key].w}</span>`);
+                });
+                return <div dangerouslySetInnerHTML={{ __html: res }} onClick={(e) => {
+                    if(e.target.classList.contains('vocab-trigger')) {
+                        const k = e.target.dataset.key;
+                        setOpenKey(openKey === k ? null : k);
+                        if(!discovered.includes(k)) setDiscovered([...discovered, k]);
+                    }
+                }} />;
+            };
+            const allFound = discovered.length === Object.keys(words).length;
+
+            return (
+                <div className="flex flex-col items-center justify-center h-full w-full max-w-4xl mx-auto p-6 animate-fadeIn z-10 text-center pb-24">
+                    <p className="text-[#D4AF37] font-sans-ui font-bold tracking-[0.3em] text-[10px] uppercase mb-4">Illuminated Scripture (B2 Lexicon)</p>
+                    <p className="text-zinc-400 font-sans-ui text-xs mb-8 uppercase tracking-widest">{t(s.reference, lang)}</p>
+                    <div className="text-3xl md:text-4xl font-serif-classic italic leading-relaxed text-zinc-200 mb-6 p-8 border border-[#D4AF37]/20 bg-black/60 shadow-inner rounded cursor-default w-full">
+                        {renderVerse()}
+                    </div>
+                    {openKey && (
+                        <div className="bg-[#d4c4a8] bg-[url('https://www.transparenttextures.com/patterns/cream-paper.png')] border-2 border-[#a89473] rounded p-6 mt-2 mb-6 shadow-[inset_0_0_30px_rgba(139,69,19,0.3),0_15px_30px_rgba(0,0,0,0.6)] text-[#4a3622] relative overflow-hidden flex gap-6 items-center animate-slideDownFade text-left w-full">
+                            <div><Icon name={words[openKey].icon} size={40} className="text-[#8B6508]" /></div>
+                            <div className="z-10 relative">
+                                <p className="font-sans-ui font-black text-sm uppercase tracking-widest text-[#5c3c08] mb-1">{words[openKey].title}</p>
+                                <p className="font-serif-classic text-2xl font-bold text-[#3e2723] mb-3">"{words[openKey].meaning}"</p>
+                                <p className="font-serif-classic italic text-lg leading-relaxed text-[#6d4c41]">{words[openKey].sketch}</p>
+                            </div>
+                        </div>
+                    )}
+                    {allFound && s.followUpQ && (
+                        <div className="bg-[#1a2333]/90 border border-blue-900/50 p-6 w-full text-left rounded shadow-inner animate-fadeIn mt-4">
+                            <p className="text-blue-400 font-bold uppercase tracking-widest text-[10px] mb-2 flex items-center gap-2"><Icon name="comments" size={14}/> Discussion</p>
+                            <p className="text-2xl text-white font-serif-classic italic mb-4">"{t(s.followUpQ, lang)}"</p>
+                            <p className="text-sm text-zinc-300 font-sans-ui italic border-l-2 border-[#D4AF37] pl-3">"{t(s.followUpHint, lang)}"</p>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const ScriptSlide = ({ s, lang }) => {
+            return (
+                <div className="flex flex-col items-center justify-center h-full w-full max-w-5xl mx-auto p-6 animate-fadeIn z-10 text-center pb-24">
+                    <p className="text-zinc-500 font-sans-ui font-bold tracking-[0.3em] text-[10px] uppercase mb-8">Deep Text Analysis</p>
+                    <div className="w-full flex flex-col md:flex-row gap-8 items-stretch text-left mb-8">
+                        <div className="flex-[1.5] bible-card !p-10 flex flex-col justify-center border-l-4 border-l-[#D4AF37]">
+                            <p className="text-xs text-[#D4AF37] font-bold uppercase tracking-widest mb-4">{t(s.speaker, lang)}</p>
+                            <p className="text-3xl md:text-4xl text-white font-serif-classic italic leading-relaxed">"{t(s.quote, lang)}"</p>
+                        </div>
+                        <div className="flex-1 flex flex-col gap-4">
+                            <div className="bg-black/80 p-6 border border-zinc-800 rounded h-full flex flex-col justify-center">
+                                <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mb-2">Exegesis</p>
+                                <p className="text-lg text-zinc-300 font-sans-ui leading-relaxed">{t(s.analysis, lang)}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const TimeWeaver = ({ s, lang }) => {
+            const [step, setStep] = useState(0);
+            const events = t(s.events, lang);
+            const current = events[step];
+
+            const rewrite = () => {
+                if (step < events.length - 1) setStep(s => s + 1);
+            };
+
+            return (
+                <div className="flex flex-col items-center justify-center h-full w-full max-w-5xl mx-auto p-6 animate-fadeIn z-10 text-center pb-24 time-weaver-bg rounded-xl border border-blue-900/30">
+                    <Icon name="hourglass-half" size={50} className="text-[#D4AF37] mb-6 opacity-80 animate-pulse"/>
+                    <h2 className="text-2xl font-sans-ui font-black text-[#D4AF37] uppercase tracking-[0.3em] mb-2">The Time Weaver</h2>
+                    <p className="text-zinc-400 font-serif-classic italic mb-12">{t(s.instruction, lang)}</p>
+
+                    <div className="flex items-center justify-center w-full max-w-3xl mb-12 relative h-16">
+                        <div className="absolute top-1/2 left-0 right-0 h-1 bg-zinc-800 -translate-y-1/2 z-0"></div>
+                        {events.map((ev, i) => (
+                            <div key={i} className="absolute top-1/2 -translate-y-1/2 flex flex-col items-center" style={{ left: `${(i / (events.length - 1)) * 100}%` }}>
+                                <div className={`w-6 h-6 rounded-full border-2 z-10 transition-colors duration-1000 ${i <= step ? 'bg-[#D4AF37] border-white shadow-[0_0_15px_#D4AF37]' : 'bg-black border-zinc-700'}`}></div>
+                                <div className="absolute top-8 w-32 text-center text-xs font-bold uppercase tracking-widest text-zinc-500">{i === 0 ? "Past Reality" : "Alternate Timeline"}</div>
+                            </div>
+                        ))}
+                    </div>
+
+                    <div className="w-full max-w-3xl bg-black/60 border border-zinc-800 rounded-lg p-8 backdrop-blur-sm min-h-[200px] flex flex-col justify-center transition-all duration-500 relative overflow-hidden">
+                        {step > 0 && <div className="absolute inset-0 bg-blue-900/10 z-0"></div>}
+                        <div className="relative z-10">
+                            <p className={`font-serif-classic italic text-2xl md:text-3xl mb-6 ${step === 0 ? 'text-zinc-300' : 'text-blue-300 drop-shadow-md'}`}>"{current.text}"</p>
+                            <p className="text-sm font-sans-ui font-bold tracking-widest uppercase text-zinc-500 mb-6">{current.label}</p>
+                            {step < events.length - 1 && (
+                                <button onClick={rewrite} className="btn-gold text-sm px-8 py-3"><Icon name="code-branch" className="mr-2"/> {lang === 'en' ? "Rewrite Time" : "Reescrever o Tempo"}</button>
+                            )}
+                            {step === events.length - 1 && (
+                                <p className="text-[#D4AF37] font-cinzel text-xl uppercase tracking-widest animate-fadeIn mt-4">{lang === 'en' ? "Timeline Altered." : "Linha do tempo alterada."}</p>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const ScalesOfTruthSlide = ({ s, lang }) => {
+            const [sorted, setSorted] = useState([]);
+            const [selected, setSelected] = useState(null);
+            const items = t(s.items, lang);
+
+            const handleDrop = (zone) => {
+                if(!selected) return;
+                if(selected.type === zone) {
+                    setSorted([...sorted, selected.id]);
+                    setSelected(null);
+                } else { setSelected(null); }
+            };
+
+            return (
+                <div className="flex flex-col items-center justify-center h-full w-full max-w-5xl mx-auto p-6 animate-fadeIn z-10 text-center pb-24">
+                    <Icon name="scale-balanced" size={50} className="text-[#D4AF37] mb-6 opacity-80" />
+                    <h2 className="text-center font-sans-ui font-black text-2xl text-sacred-gold uppercase tracking-[0.2em] mb-4">The Altar of Choice</h2>
+                    <p className="text-center text-xl text-zinc-300 font-serif-classic italic mb-10">{t(s.instruction, lang)}</p>
+                    <div className="flex justify-center gap-4 mb-10 flex-wrap">
+                        {items.filter(i => !sorted.includes(i.id)).map(item => (
+                            <div key={item.id} onClick={() => setSelected(item)} className={`truth-item ${selected?.id === item.id ? 'border-[#D4AF37] bg-[rgba(212,175,55,0.1)]' : ''}`}>
+                                {item.text}
+                            </div>
+                        ))}
+                    </div>
+                    <div className="grid md:grid-cols-2 gap-8 w-full">
+                        <div onClick={() => handleDrop('giveup')} className="scale-zone hover:bg-white/5 cursor-pointer flex flex-col items-center justify-center border-burgundy/50">
+                            <h3 className="text-red-500 font-bold uppercase tracking-widest mb-2">{lang === 'en' ? "What I Surrender" : "O que eu Rendo"}</h3>
+                        </div>
+                        <div onClick={() => handleDrop('gain')} className="scale-zone hover:bg-white/5 cursor-pointer flex flex-col items-center justify-center border-emerald-500/50">
+                            <h3 className="text-emerald-500 font-bold uppercase tracking-widest mb-2">{lang === 'en' ? "What I Inherit" : "O que eu Herdo"}</h3>
+                        </div>
+                    </div>
+                    {sorted.length === items.length && <p className="mt-8 text-[#D4AF37] font-cinzel text-xl uppercase tracking-widest animate-fadeIn">{lang === 'en' ? "Truth balanced." : "Verdade equilibrada."}</p>}
+                </div>
+            );
+        };
+
+        const TextSlide = ({ s, lang }) => (
+            <div className="flex flex-col items-center justify-center h-full w-full max-w-4xl mx-auto p-6 animate-fadeIn z-10 text-center pb-24">
+                <Icon name="book-bible" size={50} className="text-[#D4AF37] mb-8 opacity-80" />
+                <h2 className="text-3xl font-serif-classic text-[#D4AF37] italic mb-8">{t(s.title, lang)}</h2>
+                <div className="bible-card text-left max-w-3xl">
+                    <p className="text-2xl text-white font-serif-classic italic leading-relaxed">"{t(s.content, lang)}"</p>
+                </div>
+            </div>
+        );
+
+        const WritingSlide = ({ s, lang }) => {
+            const [text, setText] = useState('');
+            return (
+                <div className="flex flex-col items-center justify-center h-full w-full max-w-4xl mx-auto p-6 animate-fadeIn z-10 text-center pb-24">
+                    <Icon name="pen-nib" size={50} className="text-[#D4AF37] mb-6 opacity-80"/>
+                    <h2 className="text-2xl font-sans-ui font-black text-[#D4AF37] uppercase tracking-[0.2em] mb-4">{t(s.title, lang)}</h2>
+                    <p className="text-zinc-400 font-serif-classic italic mb-8 max-w-2xl text-xl">{t(s.prompt, lang)}</p>
+                    <textarea value={text} onChange={e => setText(e.target.value)} className="w-full max-w-3xl h-48 bg-black/60 border border-[#D4AF37]/30 rounded p-6 text-white font-sans-ui text-lg leading-relaxed resize-none outline-none focus:border-[#D4AF37]/60 transition-colors" placeholder={lang === 'en' ? "Write here..." : "Escreva aqui..."}/>
+                    <p className="text-zinc-600 text-sm mt-4">{text.split(/\s+/).filter(Boolean).length} {lang === 'en' ? 'words' : 'palavras'}</p>
+                </div>
+            );
+        };
+
+        const PrayerSlide = ({ lang }) => (
+            <div className="flex flex-col items-center justify-center h-full w-full max-w-4xl mx-auto p-6 animate-fadeIn z-10 text-center pb-24">
+                <Icon name="hands-praying" size={60} className="text-[#D4AF37] mb-8 opacity-80"/>
+                <h2 className="text-2xl font-sans-ui font-black text-[#D4AF37] uppercase tracking-[0.2em] mb-4">{lang === 'en' ? 'The Secret Place' : 'O Lugar Secreto'}</h2>
+                <p className="text-zinc-400 font-serif-classic italic max-w-2xl text-xl mb-12">{lang === 'en' ? "Nicodemus came in the dark, but eventually stood in the light. What hidden things do you need to bring to the light today?" : "Nicodemos veio na escuridão, mas acabou por se erguer na luz. Que coisas ocultas precisas de trazer para a luz hoje?"}</p>
+                <div className="w-full h-[1px] bg-gradient-to-r from-transparent via-[#D4AF37] to-transparent opacity-30"></div>
+            </div>
+        );
+
+        const EndSlide = ({ lang }) => (
+            <div className="flex flex-col items-center justify-center h-full w-full max-w-4xl mx-auto p-6 animate-fadeIn z-10 text-center pb-24">
+                <Icon name="sun" size={80} className="text-[#D4AF37] mb-8 drop-shadow-[0_0_50px_rgba(212,175,55,0.9)]"/>
+                <h1 className="text-5xl md:text-7xl font-serif-classic italic text-white mb-6 drop-shadow-lg">{lang === 'en' ? "Out of the Shadows." : "Fora das Sombras."}</h1>
+                <p className="text-[#D4AF37] font-cinzel text-sm tracking-[0.3em] uppercase mb-4">{lang === 'en' ? "Mastery Achieved." : "Domínio Alcançado."}</p>
+                <p className="text-zinc-500 font-sans-ui text-sm mb-12">- The Midnight Meeting | B2 V2.0 -</p>
+            </div>
+        );
+
+        const Confetti = () => {
+            useEffect(() => {
+                const count = 100;
+                const colors = ['#D4AF37', '#FFD700', '#fff'];
+                for(let i=0; i<count; i++) {
+                    const el = document.createElement('div');
+                    el.style.position = 'fixed'; el.style.zIndex = 9999;
+                    el.style.width = '10px'; el.style.height = '10px';
+                    el.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    el.style.left = Math.random() * 100 + 'vw';
+                    el.style.top = '-10px';
+                    el.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                    document.body.appendChild(el);
+                    const anim = el.animate([
+                        { transform: `translate3d(0,0,0) rotate(0deg)`, opacity: 1 },
+                        { transform: `translate3d(${Math.random()*200 - 100}px, 100vh, 0) rotate(${Math.random()*720}deg)`, opacity: 0 }
+                    ], { duration: Math.random() * 2000 + 2000, easing: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)' });
+                    anim.onfinish = () => el.remove();
+                }
+            }, []);
+            return null;
+        };
+
+        const SLIDES_DATA = [
+            // 0 - Cover
+            { type: "cover", title: { en: "The Midnight Meeting", pt: "O Encontro à Meia-noite" }, subtitle: { en: "Nicodemus", pt: "Nicodemos" }, grammar: { en: "3rd Conditional & Inversion", pt: "3rd Conditional e Inversão" } },
+            // 1 - Guide
+            { type: "guide", title: { en: "The Cost of Truth", pt: "O Preço da Verdade" }, content: { en: "Nicodemus, a powerful leader of the Pharisees, seeks Jesus under the cover of night. He is drawn to the truth, yet terrified of societal rejection. In this B2 mastery lesson, we will delve into the profound theology of spiritual rebirth while conquering advanced grammar: Third Conditionals, Mixed Conditionals, and Inversion for Emphasis.", pt: "Nicodemos, um líder poderoso dos fariseus, procura Jesus sob o manto da noite. Ele é atraído pela verdade, mas aterrorizado com a rejeição social. Nesta lição de domínio B2, mergulharemos na profunda teologia do renascimento espiritual enquanto conquistamos gramática avançada: Third Conditionals, Mixed Conditionals e Inversão para Ênfase." } },
+            // 2 - Roulette (B2)
+            { type: "roulette", title: { en: "Divine Roulette (B2)", pt: "Roleta Divina (B2)" }, questions: [
+                { en: "Why does society often mock what it cannot understand?", pt: "Por que a sociedade frequentemente zomba do que não consegue entender?" },
+                { en: "If you had lived in the 1st century, would you have followed Jesus openly?", pt: "Se tivesses vivido no século I, terias seguido Jesus abertamente?" },
+                { en: "What is the greatest sacrifice a person can make for their faith?", pt: "Qual é o maior sacrifício que uma pessoa pode fazer pela sua fé?" },
+                { en: "How does the fear of losing status prevent people from changing their minds?", pt: "Como o medo de perder status impede as pessoas de mudarem de ideias?" },
+                { en: "Is spiritual truth something we discover or something revealed to us?", pt: "A verdade espiritual é algo que descobrimos ou algo que nos é revelado?" }
+            ]},
+            // 3 - Scholars Desk
+            { type: "scholarsdesk", title: { en: "The Scribe's Desk", pt: "A Mesa do Escriba" }, subtitle: { en: "Examine the advanced theological concepts of Nicodemus.", pt: "Examine os conceitos teológicos avançados de Nicodemos." }, books: [
+                { id: 'water', title: { en: "Water & Spirit", pt: "Água e Espírito" }, bg: "linear-gradient(90deg, #1a2333, #0f1624)", width: "65px", height: "170px", meaning: { en: "The Dual Cleansing.", pt: "A Dupla Purificação." }, secret: { en: "In Ezekiel 36, God promises to cleanse Israel with water and give them a new spirit. Jesus reminds Nicodemus of this ancient prophecy.", pt: "Em Ezequiel 36, Deus promete purificar Israel com água e dar-lhes um novo espírito. Jesus lembra Nicodemos dessa antiga profecia." }, followUpQ: { en: "Why did Nicodemus, a master teacher, fail to understand this?", pt: "Por que Nicodemos, um mestre, não conseguiu entender isso?" }, followUpHint: { en: "He was too focused on literal/physical things, whereas...", pt: "Ele estava muito focado em coisas literais/físicas, enquanto..." } },
+                { id: 'serpent', title: { en: "The Lifted Serpent", pt: "A Serpente Erguida" }, bg: "linear-gradient(90deg, #5c3c08, #3a2504)", width: "70px", height: "190px", meaning: { en: "The Paradox of Healing.", pt: "O Paradoxo da Cura." }, secret: { en: "Numbers 21: To cure snakebites, Israelites had to look at a bronze snake. The symbol of their death became the source of their life. So too with the cross.", pt: "Números 21: Para curar picadas, os israelitas tinham de olhar para uma cobra de bronze. O símbolo da sua morte tornou-se a fonte de vida. O mesmo com a cruz." }, followUpQ: { en: "What does it mean to 'look up' at the cross in our darkest moments?", pt: "O que significa 'olhar para cima' para a cruz nos nossos momentos mais sombrios?" }, followUpHint: { en: "It means trusting that what looks like defeat is actually...", pt: "Significa confiar que o que parece derrota é na verdade..." } },
+                { id: 'sanhedrin', title: { en: "The Sanhedrin", pt: "O Sinédrio" }, bg: "linear-gradient(90deg, #722F37, #4a1c22)", width: "55px", height: "160px", meaning: { en: "The Supreme Council.", pt: "O Conselho Supremo." }, secret: { en: "A council of 71 rabbis. To acknowledge Jesus as Messiah meant facing excommunication, losing all wealth, power, and family ties.", pt: "Um conselho de 71 rabinos. Reconhecer Jesus como Messias significava enfrentar a excomunhão, perder riqueza, poder e laços familiares." }, followUpQ: { en: "If you were in the Sanhedrin, what would be the hardest thing to give up?", pt: "Se estivesses no Sinédrio, qual seria a coisa mais difícil de abdicar?" }, followUpHint: { en: "The hardest thing to surrender would be my reputation because...", pt: "A coisa mais difícil de render seria a minha reputação porque..." } }
+            ]},
+            // 4 - Video 1
+            { type: "video", videoId: YOUTUBE_ID, start: 70, end: 170, title: { en: "The Encounter", pt: "O Encontro" }, mission: { en: "Listen to the confusion of a master teacher.", pt: "Ouça a confusão de um mestre." } },
+            // 5 - Grammar 1 (Third Conditional)
+            { type: "grammar", icon: "backward-step", title: { en: "Third Conditional", pt: "Third Conditional" }, subtitle: { en: "Imagining a different past (Unreal Past).", pt: "Imaginando um passado diferente (Passado Irreal)." }, examples: [
+                { en: "<span class='text-[#D4AF37] font-bold'>If</span> Nicodemus <span class='text-emerald-400'>had gone</span> in the daytime, the Pharisees <span class='text-emerald-400'>would have seen</span> him.", pt: "<span class='text-[#D4AF37] font-bold'>Se</span> Nicodemos <span class='text-emerald-400'>tivesse ido</span> de dia, os fariseus <span class='text-emerald-400'>teriam-no visto</span>." },
+                { en: "He <span class='text-emerald-400'>wouldn't have asked</span> if he <span class='text-emerald-400'>hadn't seen</span> the miracles.", pt: "Ele <span class='text-emerald-400'>não teria perguntado</span> se não <span class='text-emerald-400'>tivesse visto</span> os milagres." }
+            ], note: { en: "Structure: If + Past Perfect (had + V3), subject + would have + V3.", pt: "Estrutura: If + Past Perfect (had + V3), sujeito + would have + V3." } },
+            // 6 - Syntax 1
+            { type: "syntax", instruction: { en: "Build the Third Conditional phrase:", pt: "Construa a frase no Third Conditional:" }, words: ["If", "he", "had", "understood,", "he", "would", "have", "believed."], correctPhrase: "If he had understood, he would have believed." },
+            // 7 - Quiz 1
+            { type: "quiz", question: { en: "If they _____ the prophecies, they would have recognized the Messiah.", pt: "Se eles _____ as profecias, teriam reconhecido o Messias." }, options: [{ en: "knew", pt: "knew" }, { en: "have known", pt: "have known" }, { en: "had known", pt: "had known" }], answerIndex: 2, explanation: { en: "Third Conditional requires the Past Perfect (had known) in the 'if' clause.", pt: "A Third Conditional requer o Past Perfect (had known) na oração 'if'." } },
+            // 8 - Illuminated Scripture (B2)
+            { type: "illuminated", reference: { en: "John 3:1-4", pt: "João 3:1-4" }, verse: { en: "Now there was a Pharisee, a man named Nicodemus who was a member of the Jewish ruling council. He came to Jesus at night and said, '{Rabbi}, we know that you are a teacher who has come from God. For no one could perform the signs you are doing if God were not with him.' Jesus replied, 'Very truly I tell you, no one can see the kingdom of God unless they are {born} again.' 'How can someone be born when they are old?' Nicodemus asked. 'Surely they cannot enter a second time into their mother’s {womb} to be born!'", pt: "Havia um fariseu, chamado Nicodemos, membro do conselho governante judaico. Ele veio a Jesus de noite e disse: '{Rabi}, sabemos que és um mestre vindo de Deus. Pois ninguém poderia realizar os sinais que tu fazes se Deus não estivesse com ele.' Jesus respondeu: 'Em verdade te digo que ninguém pode ver o reino de Deus a não ser que {nasça} de novo.' 'Como pode alguém nascer quando já é velho?' perguntou Nicodemos. 'Certamente não pode entrar uma segunda vez no {ventre} de sua mãe para nascer!'" }, words: {
+                "Rabbi": { w: { en: "Rabbi", pt: "Rabi" }, icon: "graduation-cap", title: { en: "Rabbi", pt: "Rabi" }, meaning: { en: "Master or Teacher.", pt: "Mestre ou Professor." }, sketch: { en: "A title of deep respect. Nicodemus, a master himself, humbles himself by calling Jesus 'Rabbi'.", pt: "Um título de profundo respeito. Nicodemos, um mestre, humilha-se chamando Jesus de 'Rabi'." } },
+                "born": { w: { en: "born", pt: "nasça" }, icon: "seedling", title: { en: "Born Again", pt: "Nascer de Novo" }, meaning: { en: "Spiritual regeneration.", pt: "Regeneração espiritual." }, sketch: { en: "The Greek word 'anothen' means both 'again' and 'from above'. Nicodemus missed the double meaning.", pt: "A palavra grega 'anothen' significa tanto 'de novo' como 'do alto'. Nicodemos perdeu o duplo sentido." } },
+                "womb": { w: { en: "womb", pt: "ventre" }, icon: "child", title: { en: "Womb", pt: "Ventre" }, meaning: { en: "The place of physical birth.", pt: "O lugar do nascimento físico." }, sketch: { en: "Nicodemus is trapped in literal, earthly thinking. He cannot grasp heavenly metaphors.", pt: "Nicodemos está preso no pensamento literal e terreno. Ele não consegue captar metáforas celestiais." } }
+            }, followUpQ: { en: "Why is it often harder for highly educated people to accept spiritual truths?", pt: "Por que é frequentemente mais difícil para pessoas muito educadas aceitarem verdades espirituais?" }, followUpHint: { en: "Because they rely on logic and proof, whereas faith requires... / They cannot measure the...", pt: "Porque dependem da lógica e provas, enquanto a fé requer... / Não conseguem medir o..." } },
+            // 9 - Discussion 1
+            { type: "discussion", icon: "wind", title: { en: "The Invisible Wind", pt: "O Vento Invisível" }, questions: [
+                { question: { en: "Jesus compared the Spirit to the wind. You can hear its sound, but you cannot tell where it comes from. How have you experienced the 'wind' of the Spirit?", pt: "Jesus comparou o Espírito ao vento. Ouves o som, mas não sabes de onde vem. Como já experimentaste o 'vento' do Espírito?" }, hint: { en: "I experienced it when my desires suddenly changed... / There was a moment of peace that I couldn't explain... / I felt led to do something completely unexpected...", pt: "Eu experimentei quando os meus desejos mudaram de repente... / Houve um momento de paz que não consegui explicar... / Senti-me guiado a fazer algo completamente inesperado..." } }
+            ]},
+            // 10 - Grammar 2 (Mixed Conditionals)
+            { type: "grammar", icon: "shuffle", title: { en: "Mixed Conditionals", pt: "Mixed Conditionals" }, subtitle: { en: "Past condition with a Present result.", pt: "Condição no passado com um resultado no presente." }, examples: [
+                { en: "<span class='text-[#D4AF37] font-bold'>If</span> he <span class='text-emerald-400'>hadn't met</span> Jesus (Past), he <span class='text-blue-400'>wouldn't be</span> confused right now (Present).", pt: "<span class='text-[#D4AF37] font-bold'>Se</span> ele não <span class='text-emerald-400'>tivesse conhecido</span> Jesus, não <span class='text-blue-400'>estaria</span> confuso agora." },
+                { en: "<span class='text-[#D4AF37] font-bold'>If</span> they <span class='text-emerald-400'>had believed</span> the prophets (Past), they <span class='text-blue-400'>would understand</span> him today (Present).", pt: "<span class='text-[#D4AF37] font-bold'>Se</span> eles <span class='text-emerald-400'>tivessem acreditado</span> nos profetas, <span class='text-blue-400'>entenderiam</span> ele hoje." }
+            ], note: { en: "Structure: If + Past Perfect, subject + would + V1 (Base verb).", pt: "Estrutura: If + Past Perfect, sujeito + would + V1 (Verbo base)." } },
+            // 11 - Syntax 2
+            { type: "syntax", instruction: { en: "Build the Mixed Conditional phrase:", pt: "Construa a frase no Mixed Conditional:" }, words: ["If", "he", "had", "stayed", "home,", "he", "would", "be", "safe", "now."], correctPhrase: "If he had stayed home, he would be safe now." },
+            // 12 - Quiz 2
+            { type: "quiz", question: { en: "If Nicodemus had ignored Jesus, he _____ living a normal Pharisee life today.", pt: "Se Nicodemos tivesse ignorado Jesus, ele _____ a viver uma vida normal de fariseu hoje." }, options: [{ en: "would have been", pt: "would have been" }, { en: "would be", pt: "would be" }, { en: "is", pt: "is" }], answerIndex: 1, explanation: { en: "Mixed Conditional: Past condition (had ignored) -> Present result (would be living).", pt: "Mixed Conditional: Condição passada (had ignored) -> Resultado presente (would be living)." } },
+            // 13 - Video 2
+            { type: "video", videoId: YOUTUBE_ID, start: 390, end: 627, title: { en: "The Final Invitation", pt: "O Convite Final" }, mission: { en: "Listen to the weight of the offer.", pt: "Ouça o peso da oferta." } },
+            // 14 - Script
+            { type: "script", speaker: { en: "Jesus", pt: "Jesus" }, quote: { en: "For God did not send His son into the world to condemn the world, but to save the world through Him.", pt: "Porque Deus não enviou o seu Filho ao mundo para condenar o mundo, mas para que o mundo fosse salvo por Ele." }, analysis: { en: "The Pharisees believed the Messiah would come to destroy Israel's enemies. Jesus shatters this paradigm: His mission is rescue, not wrath.", pt: "Os fariseus acreditavam que o Messias viria para destruir os inimigos de Israel. Jesus quebra este paradigma: A sua missão é resgatar, não castigar." } },
+            // 15 - Time Weaver (B2)
+            { type: "timeweaver", instruction: { en: "Rewrite history. Observe how altering the past changes the present.", pt: "Reescreva a história. Observe como alterar o passado muda o presente." }, events: {
+                en: [
+                    { label: "Reality", text: "Nicodemus went at night. He kept his position in the Sanhedrin." },
+                    { label: "Third Conditional", text: "If he had gone during the day, the Pharisees would have expelled him." },
+                    { label: "Mixed Conditional", text: "If they had expelled him, he wouldn't be a wealthy leader now." }
+                ],
+                pt: [
+                    { label: "Realidade", text: "Nicodemos foi de noite. Ele manteve a sua posição no Sinédrio." },
+                    { label: "Third Conditional", text: "Se ele tivesse ido de dia, os fariseus o teriam expulsado." },
+                    { label: "Mixed Conditional", text: "Se eles o tivessem expulsado, ele não seria um líder rico agora." }
+                ]
+            }},
+            // 16 - Grammar 3 (Inversion)
+            { type: "grammar", icon: "arrow-right-arrow-left", title: { en: "Inversion (Emphasis)", pt: "Inversão (Ênfase)" }, subtitle: { en: "Advanced literary style for conditionals.", pt: "Estilo literário avançado para condicionais." }, examples: [
+                { en: "<span class='text-[#D4AF37] font-bold'>Had</span> he <span class='text-emerald-400'>known</span> the truth, he would have stayed.", pt: "<span class='text-[#D4AF37] font-bold'>Tivesse</span> ele <span class='text-emerald-400'>conhecido</span> a verdade, ele teria ficado." },
+                { en: "(Instead of: If he had known...)", pt: "(Em vez de: If he had known...)" },
+                { en: "<span class='text-[#D4AF37] font-bold'>Never</span> had a teacher spoken with such authority.", pt: "<span class='text-[#D4AF37] font-bold'>Nunca</span> um mestre falara com tanta autoridade." }
+            ], note: { en: "We omit 'if' and invert the subject and auxiliary verb (Had + Subject + Verb).", pt: "Omitimos o 'if' e invertemos o sujeito e o verbo auxiliar (Had + Sujeito + Verbo)." } },
+            // 17 - Syntax 3
+            { type: "syntax", instruction: { en: "Build the Inverted phrase:", pt: "Construa a frase invertida:" }, words: ["Had", "I", "seen", "the", "miracle,", "I", "would", "believe."], correctPhrase: "Had I seen the miracle, I would believe." },
+            // 18 - Scales of Truth (B2)
+            { type: "scales", instruction: { en: "Drag the elements. Weigh the earthly cost against the heavenly gain.", pt: "Arraste os elementos. Pese o custo terreno contra o ganho celestial." }, items: {
+                en: [ { id: 1, text: "A Seat in the Sanhedrin", type: "giveup" }, { id: 2, text: "Being Born of the Spirit", type: "gain" }, { id: 3, text: "The Respect of Men", type: "giveup" }, { id: 4, text: "The Light of Truth", type: "gain" } ],
+                pt: [ { id: 1, text: "Um lugar no Sinédrio", type: "giveup" }, { id: 2, text: "Nascer do Espírito", type: "gain" }, { id: 3, text: "O Respeito dos Homens", type: "giveup" }, { id: 4, text: "A Luz da Verdade", type: "gain" } ]
+            }},
+            // 19 - Discussion 2
+            { type: "discussion", icon: "scale-unbalanced", title: { en: "The Cost", pt: "O Custo" }, questions: [
+                { question: { en: "If you had to sacrifice your entire reputation to follow what you knew was true, would you have the courage to do it?", pt: "Se tivesses que sacrificar toda a tua reputação para seguir o que sabias ser verdade, terias a coragem de o fazer?" }, hint: { en: "I would like to think I would, but... / Reputation is powerful, however... / Had I been in his shoes, I might have..." } }
+            ]},
+            // 20 - Text Slide (The Burial)
+            { type: "text", title: { en: "Out of the Shadows", pt: "Fora das Sombras" }, content: { en: "Three years later, Nicodemus finally steps into the light. When all the disciples fled in fear, it was Nicodemus who came forward in broad daylight to ask for the body of Jesus and bury Him (John 19:39). He brought 75 pounds of myrrh and aloes—a burial fit for a King.", pt: "Três anos depois, Nicodemos finalmente sai para a luz. Quando todos os discípulos fugiram com medo, foi Nicodemos que se apresentou em plena luz do dia para pedir o corpo de Jesus e enterrá-Lo (João 19:39). Ele trouxe 34 quilos de mirra e aloés — um enterro digno de um Rei." } },
+            // 21 - Discussion 3
+            { type: "discussion", icon: "sun", title: { en: "The Final Act", pt: "O Ato Final" }, questions: [
+                { question: { en: "Why do you think Nicodemus found his courage only AFTER Jesus was crucified?", pt: "Por que achas que Nicodemos só encontrou a sua coragem DEPOIS de Jesus ter sido crucificado?" }, hint: { en: "Perhaps the cross proved that... / He finally realized that earthly fear was... / Seeing the sacrifice gave him..." } }
+            ]},
+            // 22 - Writing (B2)
+            { type: "writing", title: { en: "The Scribe's Final Entry", pt: "A Última Entrada do Escriba" }, prompt: { en: "Write a journal entry as Nicodemus right after burying Jesus. Use at least one Third Conditional OR Inversion (e.g., 'Had I known...').", pt: "Escreva uma entrada de diário como Nicodemos logo após enterrar Jesus. Use pelo menos um Third Conditional OU Inversão (ex: 'Had I known...')." } },
+            // 23 - Prayer
+            { type: "prayer" },
+            // 24 - End
+            { type: "end" }
+        ];
+
+        function App() {
+            const [slideIdx, setSlideIdx] = useState(0);
+            const [introCleared, setIntroCleared] = useState(false);
+            const [lang, setLang] = useState('en');
+            const toggleLang = () => setLang(l => l === 'en' ? 'pt' : 'en');
+            const next = () => { if (slideIdx < SLIDES_DATA.length - 1) setSlideIdx(s => s + 1); };
+            
+            if (!introCleared) return <MidnightIntroSlide onComplete={() => setIntroCleared(true)} lang={lang}/>;
+            const current = SLIDES_DATA[slideIdx];
+            
+            const renderSlide = () => {
+                switch (current.type) {
+                    case "cover": return <CoverSlide s={current} lang={lang} next={next} />;
+                    case "guide": return <GuideSlide s={current} lang={lang} />;
+                    case "roulette": return <DivineRoulette s={current} lang={lang} />;
+                    case "scholarsdesk": return <ScholarsDesk s={current} lang={lang} />;
+                    case "video": return <VideoSlide s={current} lang={lang} />;
+                    case "grammar": return <GrammarSlide s={current} lang={lang} />;
+                    case "discussion": return <DiscussionSlide s={current} lang={lang} />;
+                    case "illuminated": return <IlluminatedScripture s={current} lang={lang} />;
+                    case "syntax": return <SyntaxSlide s={current} lang={lang} />;
+                    case "quiz": return <QuizSlide s={current} lang={lang} />;
+                    case "script": return <ScriptSlide s={current} lang={lang} />;
+                    case "timeweaver": return <TimeWeaver s={current} lang={lang} />;
+                    case "scales": return <ScalesOfTruthSlide s={current} lang={lang} />;
+                    case "text": return <TextSlide s={current} lang={lang} />;
+                    case "writing": return <WritingSlide s={current} lang={lang} />;
+                    case "prayer": return <PrayerSlide lang={lang} />;
+                    case "end": return <EndSlide lang={lang} />;
+                    default: return <div>Unknown slide type: {current.type}</div>;
+                }
+            };
+            return (
+                <div className="relative w-screen h-screen overflow-hidden bg-[#020503]">
+                    <div className="leather-overlay"></div>
+                    <div className="night-bg"></div>
+                    <div className="divine-glow"></div>
+                    <div className="cross-watermark">?</div>
+                    
+                    <div className="gilded-edges gilded-edge-left"></div>
+                    <div className="gilded-edges gilded-edge-right"></div>
+                    <div className="bookmark-ribbon"></div>
+                    
+                    <TeacherTools lang={lang} toggleLang={toggleLang}/>
+                    <div className="safe-scroll-container">
+                        <div className="safe-scroll-content">{renderSlide()}</div>
+                    </div>
+                    
+                    <div className="fixed bottom-6 left-6 z-[100]">
+                        {slideIdx > 0 && <button onClick={() => setSlideIdx(s => s - 1)} className="border border-[#D4AF37]/50 text-[#D4AF37] px-6 py-3 rounded hover:bg-[#D4AF37]/20 transition-all font-bold text-xs uppercase tracking-widest backdrop-blur-md"><Icon name="arrow-left" className="mr-2"/> {lang === 'en' ? 'Back' : 'Voltar'}</button>}
+                    </div>
+                    <div className="fixed bottom-6 right-6 z-[100]">
+                        {slideIdx < SLIDES_DATA.length - 1 && current.type !== "cover" && <button onClick={next} className="bg-[#D4AF37] text-black px-8 py-3 rounded hover:brightness-110 transition-all font-black text-sm uppercase tracking-widest shadow-[0_0_20px_rgba(212,175,55,0.4)]">{lang === 'en' ? 'Next' : 'Avançar'} <Icon name="arrow-right" className="ml-2"/></button>}
+                    </div>
+                    
+                    <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[100] flex flex-col items-center gap-2 pointer-events-none">
+                        <div className="text-[#D4AF37] font-bold text-[10px] tracking-widest">{slideIdx} / {SLIDES_DATA.length - 1}</div>
+                        <div className="flex gap-1">
+                            {SLIDES_DATA.map((_, i) => (
+                                <div key={i} className={`w-1 h-1 rounded-full ${i === slideIdx ? 'bg-[#D4AF37] scale-150 shadow-[0_0_5px_#D4AF37]' : 'bg-[#D4AF37]/30'}`}/>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+        
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
